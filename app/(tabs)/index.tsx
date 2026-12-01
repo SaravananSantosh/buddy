@@ -1,6 +1,6 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
   Linking,
@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 
 import { BuddyMark } from "@/components/buddy-mark";
+import { buddyNative } from "@/lib/buddy-native";
 import {
   iconForIntent,
   parseBuddyCommand,
@@ -139,32 +140,64 @@ export default function HomeScreen() {
     AsyncStorage.setItem(ACCENT_STORAGE_KEY, accentName).catch(() => undefined);
   }, [accentName]);
 
-  const submitCommand = (value = command) => {
+  const submitCommand = useCallback((value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
 
     const intent = parseBuddyCommand(trimmed);
     const reply = replyForIntent(intent);
-    const messageId = `${messages.length}`;
 
-    setMessages((current) => [
-      ...current,
-      { id: `${messageId}-user`, role: "user", text: trimmed },
-      {
-        id: `${messageId}-assistant`,
-        role: "assistant",
-        text: reply.text,
-        detail: reply.detail,
-        intent,
-        allowed: reply.allowed,
-        state: reply.state,
-      },
-    ]);
+    setMessages((current) => {
+      const messageId = `${current.length}`;
+      return [
+        ...current,
+        { id: `${messageId}-user`, role: "user", text: trimmed },
+        {
+          id: `${messageId}-assistant`,
+          role: "assistant",
+          text: reply.text,
+          detail: reply.detail,
+          intent,
+          allowed: reply.allowed,
+          state: reply.state,
+        },
+      ];
+    });
     setCommand("");
     setNotice(reply.allowed ? "Validated locally" : "No action taken");
-  };
+    if (reply.allowed && buddyNative && reply.state === "ready") {
+      void buddyNative.speak(reply.text);
+    }
+  }, []);
 
-  const handleVoice = () => {
+  useEffect(() => {
+    if (!buddyNative?.addListener) return undefined;
+    const commandSubscription = buddyNative.addListener("onBuddyCommand", ({ command: nativeCommand }) => {
+      submitCommand(nativeCommand);
+    });
+    const stateSubscription = buddyNative.addListener("onBuddyState", ({ state }) => {
+      setIsListening(state === "listening");
+      setNotice(state === "listening" ? "Listening for Hey Buddy" : `Hands-free ${state}`);
+    });
+    return () => {
+      commandSubscription?.remove();
+      stateSubscription?.remove();
+    };
+  }, [submitCommand]);
+
+  const handleVoice = async () => {
+    if (buddyNative) {
+      if (isListening) {
+        await buddyNative.stopHandsFree();
+        setIsListening(false);
+        setNotice("Hands-free stopped");
+      } else {
+        await buddyNative.startHandsFree();
+        setIsListening(true);
+        setNotice("Listening for Hey Buddy");
+      }
+      return;
+    }
     if (isListening) {
       setIsListening(false);
       setNotice("Voice capture stopped · offline speech model not installed");
@@ -236,7 +269,12 @@ export default function HomeScreen() {
               <View style={styles.capabilityList}>
                 <CapabilityRow icon="tune" label="Routing" value="Allowlisted" />
                 <CapabilityRow icon="music-note" label="Media" value="Local only" />
-                <CapabilityRow icon="mic-none" label="Hands-free bridge" value="Native build pending" warning />
+                <CapabilityRow
+                  icon="mic-none"
+                  label="Hands-free bridge"
+                  value={buddyNative ? "Native ready" : "Native build pending"}
+                  warning={!buddyNative}
+                />
               </View>
             </View>
 
@@ -271,7 +309,7 @@ export default function HomeScreen() {
               <TextInput
                 value={command}
                 onChangeText={setCommand}
-                onSubmitEditing={() => submitCommand()}
+                onSubmitEditing={() => submitCommand(command)}
                 returnKeyType="send"
                 placeholder="Ask Buddy something local"
                 placeholderTextColor={COLORS.dim}
@@ -291,7 +329,7 @@ export default function HomeScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Send command"
-                onPress={() => submitCommand()}
+                onPress={() => submitCommand(command)}
                 style={({ pressed }) => [styles.sendButton, { backgroundColor: accent.color }, pressed && styles.pressed]}
               >
                 <MaterialIcons name="arrow-upward" size={20} color={COLORS.background} />
