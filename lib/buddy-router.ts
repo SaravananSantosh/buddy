@@ -1,8 +1,6 @@
-export type BuddyIntentKind =
-  | "play_local_music"
-  | "pause_local_music"
-  | "read_time"
-  | "unsupported";
+import { actionDefinition, type AssistantActionKind, type ExecutionState } from "@/lib/assistant-contract";
+
+export type BuddyIntentKind = AssistantActionKind;
 
 export type BuddyIntent = {
   kind: BuddyIntentKind;
@@ -14,15 +12,20 @@ export type BuddyReply = {
   text: string;
   detail: string;
   allowed: boolean;
+  state: ExecutionState;
 };
 
 const PLAY_PATTERN = /\b(play|start)\b.*\b(music|song|audio)\b/i;
 const PAUSE_PATTERN = /\b(pause|stop)\b.*\b(music|song|audio)\b/i;
 const TIME_PATTERN = /\b(what|tell|show).{0,24}\b(time|clock)\b/i;
+const OPEN_APP_PATTERN = /\b(open|launch|start)\s+(?<app>[a-z0-9][a-z0-9 ._-]{1,48})$/i;
+const ALARM_PATTERN = /\b(set|create)\b.{0,24}\balarm\b/i;
+const VOLUME_PATTERN = /\b(turn|set|lower|raise|increase|decrease).{0,24}\b(volume|sound)\b/i;
+const NOTIFICATION_PATTERN = /\b(read|show|check).{0,24}\b(notifications?|messages?)\b/i;
 
 /**
- * Small, deterministic parser inspired by the supplied Kotlin foundation.
- * The UI receives a typed intent; raw text never becomes an executable action.
+ * Deterministic parser inspired by the supplied Kotlin foundation.
+ * Raw text becomes a typed intent; it never becomes an executable action.
  */
 export function parseBuddyCommand(text: string): BuddyIntent {
   const raw = text.trim();
@@ -44,22 +47,43 @@ export function parseBuddyCommand(text: string): BuddyIntent {
     return { kind: "read_time", raw, label: "Read local time" };
   }
 
+  if (ALARM_PATTERN.test(raw)) {
+    return { kind: "set_alarm", raw, label: "Set an alarm" };
+  }
+
+  if (VOLUME_PATTERN.test(raw)) {
+    return { kind: "set_volume", raw, label: "Set phone volume" };
+  }
+
+  if (NOTIFICATION_PATTERN.test(raw)) {
+    return { kind: "read_notifications", raw, label: "Read notifications" };
+  }
+
+  const openAppMatch = raw.match(OPEN_APP_PATTERN);
+  if (openAppMatch?.groups?.app) {
+    return { kind: "open_app", raw, label: `Open ${openAppMatch.groups.app.trim()}` };
+  }
+
   return { kind: "unsupported", raw, label: "Unsupported request" };
 }
 
 export function replyForIntent(intent: BuddyIntent, now = new Date()): BuddyReply {
+  const definition = actionDefinition(intent.kind);
+
   switch (intent.kind) {
     case "play_local_music":
       return {
-        text: "Validated locally. I can start a local music track when a native media source is available.",
-        detail: "No other action was attempted.",
+        text: "I understood that. The Android media bridge is needed to start playback.",
+        detail: "No audio was started in this build.",
         allowed: true,
+        state: definition.state,
       };
     case "pause_local_music":
       return {
-        text: "Validated locally. Local music is ready to pause.",
-        detail: "Only the allowlisted media action was considered.",
+        text: "I understood that. The Android media bridge is needed to pause playback.",
+        detail: "No media session was changed in this build.",
         allowed: true,
+        state: definition.state,
       };
     case "read_time":
       return {
@@ -69,17 +93,31 @@ export function replyForIntent(intent: BuddyIntent, now = new Date()): BuddyRepl
         }).format(now)} on your device.`,
         detail: "Read from the local clock.",
         allowed: true,
+        state: definition.state,
+      };
+    case "open_app":
+    case "set_alarm":
+    case "set_volume":
+    case "read_notifications":
+      return {
+        text: `${definition.label} is allowlisted, but the Android native bridge is not installed in this build.`,
+        detail: "Nothing was executed or sent anywhere.",
+        allowed: true,
+        state: definition.state,
       };
     default:
       return {
         text: "I can't do that yet. Buddy only runs a small set of local, allowlisted actions.",
         detail: "Nothing was executed or sent anywhere.",
         allowed: false,
+        state: definition.state,
       };
   }
 }
 
-export function iconForIntent(kind: BuddyIntentKind): "play-arrow" | "pause" | "schedule" | "block" {
+export function iconForIntent(
+  kind: BuddyIntentKind,
+): "play-arrow" | "pause" | "schedule" | "open-in-new" | "alarm" | "volume-up" | "notifications" | "block" {
   switch (kind) {
     case "play_local_music":
       return "play-arrow";
@@ -87,6 +125,14 @@ export function iconForIntent(kind: BuddyIntentKind): "play-arrow" | "pause" | "
       return "pause";
     case "read_time":
       return "schedule";
+    case "open_app":
+      return "open-in-new";
+    case "set_alarm":
+      return "alarm";
+    case "set_volume":
+      return "volume-up";
+    case "read_notifications":
+      return "notifications";
     default:
       return "block";
   }

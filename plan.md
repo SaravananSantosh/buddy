@@ -1,7 +1,7 @@
 # Buddy Mobile Implementation Plan
 
 ## Product scope
-Buddy is a private, on-device-first personal assistant with a calm conversational interface. Users can enter natural-language commands, receive clear responses, and route supported media/device actions locally. The first supported intents mirror the supplied Android foundation: play local music, pause local music, read the local time, and fail closed for everything else. The app must make the privacy boundary visible: no cloud model, no unlock, no arbitrary commands, and no unnecessary data transmission.
+Buddy is a private, on-device-first hands-free personal assistant with a calm conversational interface. Users can speak or type natural-language requests, receive spoken or visible responses, and route only explicit phone actions through a native Android bridge. The first staged intents are play/pause media, read local time, open an app, set an alarm, adjust volume, and read notifications with explicit permission. The app must make the privacy boundary visible: no cloud model by default, no unlock, no arbitrary commands, and no unnecessary data transmission.
 
 The managed Mobile Dev starter is used as the supported runtime: Expo Router, React Native, TypeScript, NativeWind-compatible components, and the platform-managed Metro/API listeners. This port preserves the supplied Kotlin behavior at the UI and routing boundary; the Android-only foreground service and MediaStore executor remain native-release inputs and are represented in the UI as local action status rather than being falsely claimed as available in Expo Web.
 
@@ -62,4 +62,4 @@ The managed Mobile Dev starter is used as the supported runtime: Expo Router, Re
 
 ## Runtime and delivery
 
-No application backend is needed for this local-first slice, but the fixed Mobile Dev runtime remains available for the starter. Metro and API listeners will be declared through Webdev configuration, with `pnpm db:push` run only if the starter schema is required by the platform workflow. Validation uses TypeScript diagnostics, the existing check scripts, route-manifest HTTP inspection, and source-level tracing. Android-only microphone/foreground-service/MediaStore behavior remains explicitly unverified until a native device build is produced.
+The fixed Mobile Dev API now exposes a read-only assistant manifest through tRPC for capability discovery; it does not receive microphone audio or execute arbitrary commands. The native Android backend still needs an EAS development build: a foreground service, wake-word engine, speech recognizer, text-to-speech output, media/alarm/volume/notification bridges, permission education, and battery-optimization handling. Validation uses TypeScript diagnostics, deterministic router tests, the existing check scripts, route-manifest HTTP inspection, and source-level tracing. Android-only behavior remains unverified until a native device build is produced.

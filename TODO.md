@@ -25,7 +25,16 @@
 - [x] Provide distinct Buddy launcher, adaptive icon, splash, monochrome, and favicon assets without baked-in rounded corners, and carry the identity through `app.config.ts`.
 - [x] Leave native-only locked-screen microphone, foreground-service, MediaStore, signed release, and physical Motorola G35 verification explicitly unclaimed until a native build/device check is performed.
 
-## 6. Open-source customization
+## 6. Hands-free assistant foundation
+- [x] Define a shared local-first assistant manifest with explicit action safety, privacy mode, confirmation requirements, and `ready` / `native_required` / `denied` execution states.
+- [x] Expand deterministic routing for open-app, alarm, volume, and notification requests without executing arbitrary text or claiming native completion.
+- [x] Expose the read-only assistant manifest through the existing tRPC API without accepting microphone audio or adding a cloud-model fallback.
+- [ ] Add an Android native foreground service for wake-word listening, with a visible notification and battery-optimization guidance.
+- [ ] Add on-device speech recognition and Android text-to-speech, retaining push-to-talk as a fallback.
+- [ ] Add permission-gated Android bridges for media, app launch, alarms, volume, and notification reading, with confirmation for sensitive actions.
+- [ ] Produce and verify an EAS development build on a physical Android device; Expo Web and the current APK do not verify these native behaviors.
+
+## 7. Open-source customization
 - [x] Provide a local customization sheet with selectable Quiet mint, Linux amber, and Community violet accent palettes.
 - [x] Persist the selected palette locally on-device without an account or server dependency.
 - [x] Link users to the public GitHub source and surface the MIT-licensed, community-friendly project identity inside the app.

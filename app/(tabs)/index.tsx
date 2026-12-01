@@ -31,6 +31,7 @@ type Message = {
   detail?: string;
   intent?: BuddyIntent;
   allowed?: boolean;
+  state?: "ready" | "native_required" | "denied";
 };
 
 const COLORS = {
@@ -74,10 +75,10 @@ function MessageBubble({ message }: { message: Message }) {
             <MaterialIcons
               name={iconForIntent(message.intent.kind)}
               size={14}
-              color={message.allowed ? COLORS.mint : COLORS.danger}
+              color={message.state === "ready" ? COLORS.mint : message.allowed ? COLORS.amber : COLORS.danger}
             />
-            <Text style={[styles.actionMetaText, { color: message.allowed ? COLORS.mint : COLORS.danger }]}>
-              {message.intent.label} · {message.allowed ? "allowlisted" : "denied"}
+            <Text style={[styles.actionMetaText, { color: message.state === "ready" ? COLORS.mint : message.allowed ? COLORS.amber : COLORS.danger }]}>
+              {message.intent.label} · {message.state === "ready" ? "ready" : message.allowed ? "native bridge needed" : "denied"}
             </Text>
           </View>
         ) : null}
@@ -156,6 +157,7 @@ export default function HomeScreen() {
         detail: reply.detail,
         intent,
         allowed: reply.allowed,
+        state: reply.state,
       },
     ]);
     setCommand("");
@@ -234,7 +236,7 @@ export default function HomeScreen() {
               <View style={styles.capabilityList}>
                 <CapabilityRow icon="tune" label="Routing" value="Allowlisted" />
                 <CapabilityRow icon="music-note" label="Media" value="Local only" />
-                <CapabilityRow icon="mic-none" label="Voice input" value="Model pending" warning />
+                <CapabilityRow icon="mic-none" label="Hands-free bridge" value="Native build pending" warning />
               </View>
             </View>
 
