@@ -10,6 +10,7 @@ The managed Mobile Dev starter is used as the supported runtime: Expo Router, Re
 - Build the main experience as a single portrait, one-handed home screen under `app/(tabs)/index.tsx`.
 - Keep command interpretation in `lib/buddy-router.ts` as a small deterministic parser with a closed allowlist. UI code receives typed intents and never executes arbitrary text.
 - Keep all conversation state local to the screen. No OAuth, server calls, database writes, analytics, remote URL, or cloud LLM path is introduced.
+- Add an open-source customization sheet with locally persisted accent palettes, a direct GitHub source link, and MIT license context so the app communicates that it is inspectable and remixable like a small community tool.
 - Surface the selected Voice Input power-up as a local microphone affordance and transparent capability state. Because the supplied source intentionally has no speech model artifact, the UI says when offline voice recognition is not installed instead of fabricating a transcript.
 - Represent media actions as local validation/execution feedback cards. The experience is ready for a native executor bridge without changing the command contract.
 - Use a small component for the Buddy mark, update launcher/splash assets with the same identity, and register the route manifest required by Webdev.

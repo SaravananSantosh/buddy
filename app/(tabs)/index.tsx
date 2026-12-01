@@ -1,7 +1,10 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
+  Linking,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -46,6 +49,15 @@ const COLORS = {
 };
 
 const QUICK_COMMANDS = ["Play my music", "Pause music", "What is the time?"];
+
+const ACCENT_OPTIONS = [
+  { name: "quiet", label: "Quiet mint", color: "#8BE9D0", deep: "#1D4A46" },
+  { name: "amber", label: "Linux amber", color: "#FFBD73", deep: "#4C3926" },
+  { name: "violet", label: "Community violet", color: "#B8A1FF", deep: "#3A315E" },
+] as const;
+
+type AccentName = (typeof ACCENT_OPTIONS)[number]["name"];
+const ACCENT_STORAGE_KEY = "buddy.accent";
 
 function MessageBubble({ message }: { message: Message }) {
   const isUser = message.role === "user";
@@ -108,6 +120,24 @@ export default function HomeScreen() {
   const [command, setCommand] = useState("");
   const [isListening, setIsListening] = useState(false);
   const [notice, setNotice] = useState("Ready on this device");
+  const [accentName, setAccentName] = useState<AccentName>("quiet");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const accent = ACCENT_OPTIONS.find((option) => option.name === accentName) ?? ACCENT_OPTIONS[0];
+
+  useEffect(() => {
+    AsyncStorage.getItem(ACCENT_STORAGE_KEY)
+      .then((savedAccent) => {
+        if (ACCENT_OPTIONS.some((option) => option.name === savedAccent)) {
+          setAccentName(savedAccent as AccentName);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.setItem(ACCENT_STORAGE_KEY, accentName).catch(() => undefined);
+  }, [accentName]);
+
   const submitCommand = (value = command) => {
     const trimmed = value.trim();
     if (!trimmed) return;
@@ -152,15 +182,25 @@ export default function HomeScreen() {
         >
           <View style={styles.header}>
             <View style={styles.brandLockup}>
-              <BuddyMark size={42} />
+              <BuddyMark size={42} color={accent.color} />
               <View>
                 <Text style={styles.wordmark}>buddy</Text>
                 <Text style={styles.eyebrow}>PRIVATE LOCAL ASSISTANT</Text>
               </View>
             </View>
-            <View style={styles.readyPill}>
-              <View style={styles.readyDot} />
-              <Text style={styles.readyText}>ON DEVICE</Text>
+            <View style={styles.headerActions}>
+              <View style={[styles.readyPill, { backgroundColor: accent.deep }]}>
+                <View style={[styles.readyDot, { backgroundColor: accent.color }]} />
+                <Text style={[styles.readyText, { color: accent.color }]}>ON DEVICE</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open Buddy customization"
+                onPress={() => setSettingsOpen(true)}
+                style={({ pressed }) => [styles.settingsButton, pressed && styles.pressed]}
+              >
+                <MaterialIcons name="tune" size={19} color={accent.color} />
+              </Pressable>
             </View>
           </View>
 
@@ -217,7 +257,7 @@ export default function HomeScreen() {
                     style={({ pressed }) => [styles.quickChip, pressed && styles.pressed]}
                   >
                     <Text style={styles.quickChipText}>{item}</Text>
-                    <MaterialIcons name="arrow-upward" size={14} color={COLORS.mint} />
+                    <MaterialIcons name="arrow-upward" size={14} color={accent.color} />
                   </Pressable>
                 ))}
               </ScrollView>
@@ -233,7 +273,7 @@ export default function HomeScreen() {
                 returnKeyType="send"
                 placeholder="Ask Buddy something local"
                 placeholderTextColor={COLORS.dim}
-                selectionColor={COLORS.mint}
+                selectionColor={accent.color}
                 style={styles.input}
                 multiline={false}
                 accessibilityLabel="Command input"
@@ -242,7 +282,7 @@ export default function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={isListening ? "Stop local voice capture" : "Start local voice capture"}
                 onPress={handleVoice}
-                style={({ pressed }) => [styles.iconButton, isListening && styles.iconButtonActive, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.iconButton, isListening && [styles.iconButtonActive, { backgroundColor: accent.color }], pressed && styles.pressed]}
               >
                 <MaterialIcons name={isListening ? "mic" : "mic-none"} size={21} color={isListening ? COLORS.background : COLORS.mint} />
               </Pressable>
@@ -250,7 +290,7 @@ export default function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Send command"
                 onPress={() => submitCommand()}
-                style={({ pressed }) => [styles.sendButton, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.sendButton, { backgroundColor: accent.color }, pressed && styles.pressed]}
               >
                 <MaterialIcons name="arrow-upward" size={20} color={COLORS.background} />
               </Pressable>
@@ -260,6 +300,79 @@ export default function HomeScreen() {
             </Text>
           </View>
         </KeyboardAvoidingView>
+        <Modal
+          visible={settingsOpen}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setSettingsOpen(false)}
+        >
+          <View style={styles.modalBackdrop}>
+            <Pressable style={styles.modalDismiss} onPress={() => setSettingsOpen(false)} />
+            <View style={styles.settingsSheet}>
+              <View style={styles.sheetHandle} />
+              <View style={styles.sheetHeader}>
+                <View>
+                  <Text style={styles.sheetKicker}>OPEN SOURCE EDITION</Text>
+                  <Text style={styles.sheetTitle}>Make Buddy yours.</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close customization"
+                  onPress={() => setSettingsOpen(false)}
+                  style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
+                >
+                  <MaterialIcons name="close" size={19} color={COLORS.muted} />
+                </Pressable>
+              </View>
+              <Text style={styles.sheetCopy}>
+                This app is yours to inspect, remix, and share. Preferences stay on this device.
+              </Text>
+
+              <Text style={styles.sheetSectionLabel}>SIGNAL COLOR</Text>
+              <View style={styles.accentOptions}>
+                {ACCENT_OPTIONS.map((option) => {
+                  const selected = option.name === accentName;
+                  return (
+                    <Pressable
+                      key={option.name}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Use ${option.label}`}
+                      onPress={() => setAccentName(option.name)}
+                      style={({ pressed }) => [
+                        styles.accentOption,
+                        selected && { borderColor: option.color, backgroundColor: option.deep },
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <View style={[styles.accentSwatch, { backgroundColor: option.color }]} />
+                      <Text style={[styles.accentLabel, selected && { color: option.color }]}>{option.label}</Text>
+                      {selected ? <MaterialIcons name="check" size={16} color={option.color} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View style={styles.openSourceCard}>
+                <View style={styles.openSourceIcon}>
+                  <MaterialIcons name="code" size={18} color={accent.color} />
+                </View>
+                <View style={styles.openSourceText}>
+                  <Text style={styles.openSourceTitle}>Read the source</Text>
+                  <Text style={styles.openSourceDetail}>MIT licensed · community-friendly</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="Open Buddy on GitHub"
+                  onPress={() => Linking.openURL("https://github.com/SaravananSantosh/buddy").catch(() => undefined)}
+                  style={({ pressed }) => [styles.githubButton, pressed && styles.pressed]}
+                >
+                  <MaterialIcons name="open-in-new" size={17} color={COLORS.background} />
+                </Pressable>
+              </View>
+              <Text style={styles.sheetFootnote}>No account. No telemetry. No cloud fallback.</Text>
+            </View>
+          </View>
+        </Modal>
       </SafeAreaView>
     </View>
   );
@@ -338,4 +451,27 @@ const styles = StyleSheet.create({
   sendButton: { alignItems: "center", backgroundColor: COLORS.mint, borderRadius: 13, height: 40, justifyContent: "center", marginLeft: 5, width: 40 },
   pressed: { opacity: 0.68 },
   composerHint: { color: COLORS.dim, fontSize: 10, marginTop: 8, paddingLeft: 4 },
+  headerActions: { alignItems: "center", flexDirection: "row", gap: 8 },
+  settingsButton: { alignItems: "center", borderColor: COLORS.line, borderRadius: 13, borderWidth: 1, height: 36, justifyContent: "center", width: 36 },
+  modalBackdrop: { backgroundColor: "rgba(5, 11, 14, 0.78)", flex: 1, justifyContent: "flex-end" },
+  modalDismiss: { flex: 1 },
+  settingsSheet: { backgroundColor: COLORS.surface, borderColor: COLORS.line, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: 1, paddingHorizontal: 22, paddingTop: 10, paddingBottom: Platform.OS === "ios" ? 28 : 20 },
+  sheetHandle: { alignSelf: "center", backgroundColor: COLORS.line, borderRadius: 3, height: 4, marginBottom: 22, width: 42 },
+  sheetHeader: { alignItems: "flex-start", flexDirection: "row", justifyContent: "space-between" },
+  sheetKicker: { color: COLORS.mint, fontSize: 10, fontWeight: "800", letterSpacing: 1.7, marginBottom: 7 },
+  sheetTitle: { color: COLORS.text, fontSize: 26, fontWeight: "700", letterSpacing: -0.7 },
+  closeButton: { alignItems: "center", borderColor: COLORS.line, borderRadius: 14, borderWidth: 1, height: 36, justifyContent: "center", width: 36 },
+  sheetCopy: { color: COLORS.muted, fontSize: 14, lineHeight: 20, marginTop: 12, maxWidth: 330 },
+  sheetSectionLabel: { color: COLORS.dim, fontSize: 10, fontWeight: "800", letterSpacing: 1.5, marginTop: 25 },
+  accentOptions: { gap: 8, marginTop: 11 },
+  accentOption: { alignItems: "center", borderColor: COLORS.line, borderRadius: 13, borderWidth: 1, flexDirection: "row", minHeight: 45, paddingHorizontal: 12 },
+  accentSwatch: { borderRadius: 8, height: 18, marginRight: 10, width: 18 },
+  accentLabel: { color: COLORS.text, flex: 1, fontSize: 13, fontWeight: "600" },
+  openSourceCard: { alignItems: "center", backgroundColor: COLORS.elevated, borderColor: COLORS.line, borderRadius: 15, borderWidth: 1, flexDirection: "row", marginTop: 22, padding: 12 },
+  openSourceIcon: { alignItems: "center", backgroundColor: COLORS.mintDark, borderRadius: 10, height: 36, justifyContent: "center", marginRight: 11, width: 36 },
+  openSourceText: { flex: 1 },
+  openSourceTitle: { color: COLORS.text, fontSize: 13, fontWeight: "700" },
+  openSourceDetail: { color: COLORS.muted, fontSize: 11, marginTop: 3 },
+  githubButton: { alignItems: "center", backgroundColor: COLORS.mint, borderRadius: 11, height: 34, justifyContent: "center", width: 34 },
+  sheetFootnote: { color: COLORS.dim, fontSize: 10, letterSpacing: 0.2, marginTop: 14, textAlign: "center" },
 });

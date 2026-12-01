@@ -4,6 +4,8 @@ Buddy is a quiet, local-first personal assistant interface for Expo and React Na
 
 The current mobile slice supports play/pause local music intent validation and local time responses. The supplied native Android foundation also defines the future foreground-service and MediaStore boundaries; those OS-specific behaviors require a native device build and are not claimed by the Expo Web Preview.
 
+The app includes an open-source customization sheet with local accent palettes, a direct link to the public GitHub source, and MIT license context. Palette preferences are stored on-device with no account or server dependency.
+
 ## Privacy boundary
 
 Buddy is designed to fail closed. It does not unlock the device, execute arbitrary code, browse arbitrary sites, send messages, make purchases, or use a cloud model as a fallback. Voice input is surfaced as a local capability, but the included project intentionally does not ship an offline speech-model artifact. No transcript is fabricated and no network fallback is used.

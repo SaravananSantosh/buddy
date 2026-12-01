@@ -3,11 +3,12 @@ import { View, type ViewStyle } from "react-native";
 type BuddyMarkProps = {
   size?: number;
   muted?: boolean;
+  color?: string;
   style?: ViewStyle;
 };
 
-export function BuddyMark({ size = 46, muted = false, style }: BuddyMarkProps) {
-  const signal = muted ? "#52666B" : "#8BE9D0";
+export function BuddyMark({ size = 46, muted = false, color, style }: BuddyMarkProps) {
+  const signal = muted ? "#52666B" : color ?? "#8BE9D0";
   const outer = size;
   const middle = size * 0.66;
   const core = size * 0.28;

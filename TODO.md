@@ -24,3 +24,8 @@
 - [x] Keep the route manifest synchronized at `GET /manus-routes.json`.
 - [x] Provide distinct Buddy launcher, adaptive icon, splash, monochrome, and favicon assets without baked-in rounded corners, and carry the identity through `app.config.ts`.
 - [x] Leave native-only locked-screen microphone, foreground-service, MediaStore, signed release, and physical Motorola G35 verification explicitly unclaimed until a native build/device check is performed.
+
+## 6. Open-source customization
+- [x] Provide a local customization sheet with selectable Quiet mint, Linux amber, and Community violet accent palettes.
+- [x] Persist the selected palette locally on-device without an account or server dependency.
+- [x] Link users to the public GitHub source and surface the MIT-licensed, community-friendly project identity inside the app.
