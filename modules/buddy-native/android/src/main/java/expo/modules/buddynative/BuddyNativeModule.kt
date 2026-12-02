@@ -73,5 +73,15 @@ class BuddyNativeModule : Module() {
       ContextCompat.startForegroundService(context, intent)
       true
     }
+
+    AsyncFunction("playMusic") { track: String?, playerHint: String? ->
+      val context = appContext.reactContext ?: return@AsyncFunction mapOf("status" to "unavailable")
+      BuddyMediaBridge(context).playMusic(track, playerHint)
+    }
+
+    AsyncFunction("pauseMusic") {
+      val context = appContext.reactContext ?: return@AsyncFunction mapOf("status" to "unavailable")
+      BuddyMediaBridge(context).pauseMusic()
+    }
   }
 }

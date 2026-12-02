@@ -1,4 +1,4 @@
-import { actionDefinition, type AssistantActionKind, type ExecutionState } from "@/lib/assistant-contract";
+import { actionDefinition, type AssistantActionKind, type ExecutionState } from "./assistant-contract";
 
 export type BuddyIntentKind = AssistantActionKind;
 
@@ -6,6 +6,8 @@ export type BuddyIntent = {
   kind: BuddyIntentKind;
   raw: string;
   label: string;
+  track?: string;
+  player?: string;
 };
 
 export type BuddyReply = {
@@ -22,6 +24,7 @@ const OPEN_APP_PATTERN = /\b(open|launch|start)\s+(?<app>[a-z0-9][a-z0-9 ._-]{1,
 const ALARM_PATTERN = /\b(set|create)\b.{0,24}\balarm\b/i;
 const VOLUME_PATTERN = /\b(turn|set|lower|raise|increase|decrease).{0,24}\b(volume|sound)\b/i;
 const NOTIFICATION_PATTERN = /\b(read|show|check).{0,24}\b(notifications?|messages?)\b/i;
+const DETAILED_PLAY_PATTERN = /\b(?:play|start)\s+(?<track>.+?)\s+(?:in|on|using)\s+(?<player>.+)$/i;
 
 /**
  * Deterministic parser inspired by the supplied Kotlin foundation.
@@ -33,6 +36,19 @@ export function parseBuddyCommand(text: string): BuddyIntent {
 
   if (normalized.length < 1 || normalized.length > 160) {
     return { kind: "unsupported", raw, label: "Unsupported request" };
+  }
+
+  const detailedPlayMatch = raw.match(DETAILED_PLAY_PATTERN);
+  if (detailedPlayMatch?.groups?.track && detailedPlayMatch.groups.player) {
+    const track = detailedPlayMatch.groups.track.trim().replace(/^['"]|['"]$/g, "");
+    const player = detailedPlayMatch.groups.player.trim();
+    return {
+      kind: "play_local_music",
+      raw,
+      label: `Play ${track} in ${player}`,
+      track,
+      player,
+    };
   }
 
   if (PLAY_PATTERN.test(raw)) {
@@ -73,15 +89,17 @@ export function replyForIntent(intent: BuddyIntent, now = new Date()): BuddyRepl
   switch (intent.kind) {
     case "play_local_music":
       return {
-        text: "I understood that. The Android media bridge is needed to start playback.",
-        detail: "No audio was started in this build.",
+        text: intent.track
+          ? `I’ll ask the Android media bridge to play ${intent.track}${intent.player ? ` in ${intent.player}` : ""}.`
+          : "I’ll ask the Android media bridge to play your local music.",
+        detail: "Playback stays on-device and uses the installed music player.",
         allowed: true,
         state: definition.state,
       };
     case "pause_local_music":
       return {
-        text: "I understood that. The Android media bridge is needed to pause playback.",
-        detail: "No media session was changed in this build.",
+        text: "I’ll send a pause command to the active Android media player.",
+        detail: "The media command stays on-device.",
         allowed: true,
         state: definition.state,
       };

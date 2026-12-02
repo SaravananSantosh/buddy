@@ -165,6 +165,13 @@ export default function HomeScreen() {
     });
     setCommand("");
     setNotice(reply.allowed ? "Validated locally" : "No action taken");
+    if (buddyNative && intent.kind === "play_local_music") {
+      void buddyNative.playMusic(intent.track, intent.player).then((result) => {
+        setNotice(result.status === "track_opened" ? "Track opened in music player" : `Media ${result.status}`);
+      }).catch(() => setNotice("Media bridge unavailable"));
+    } else if (buddyNative && intent.kind === "pause_local_music") {
+      void buddyNative.pauseMusic().then(() => setNotice("Pause sent to active media player")).catch(() => setNotice("Media bridge unavailable"));
+    }
     if (reply.allowed && buddyNative && reply.state === "ready") {
       void buddyNative.speak(reply.text);
     }

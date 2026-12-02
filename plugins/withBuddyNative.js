@@ -5,6 +5,8 @@ const PERMISSIONS = [
   "android.permission.FOREGROUND_SERVICE",
   "android.permission.FOREGROUND_SERVICE_MICROPHONE",
   "android.permission.POST_NOTIFICATIONS",
+  "android.permission.READ_MEDIA_AUDIO",
+  "android.permission.READ_EXTERNAL_STORAGE",
 ];
 
 module.exports = function withBuddyNative(config) {
